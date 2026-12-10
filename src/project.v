@@ -18,17 +18,18 @@ module tt_um_pe8sutd_ripple_addsub (
     input  wire       rst_n     // reset_n - low to reset
 );
 
-  wire [2:0] a     = ui_in[2:0];
-  wire [2:0] b     = ui_in[5:3];
-  wire       reset = ui_in[6] | ~rst_n;  // in6 switch, or the board's reset button
-  wire       sub   = ui_in[7];           // 0 = A + B, 1 = A - B
+  wire [2:0] a   = ui_in[2:0];
+  wire [2:0] b   = ui_in[5:3];
+  wire       cin = ui_in[6];  // carry in (borrow in when subtracting)
+  wire       sub = ui_in[7];  // 0 = A + B + Cin, 1 = A - B - Cin
 
   wire [2:0] s;
   wire       cout;
-  ripple_addsub addsub (.a(a), .b(b), .sub(sub), .s(s), .cout(cout));
+  ripple_addsub addsub (.a(a), .b(b), .cin(cin), .sub(sub), .s(s), .cout(cout));
 
   // A subtraction with no carry out is negative: negate it (invert and add 1,
-  // rippled through three more full adders) so the display shows |A - B|.
+  // rippled through three more full adders) to get the magnitude.
+  // n3 is 1 only for -8 (0 - 7 - 1), where it is the 4th bit of the magnitude.
   wire       neg = sub & ~cout;
   wire [2:0] sx  = s ^ {3{neg}};
   wire [2:0] mag;
@@ -37,16 +38,19 @@ module tt_um_pe8sutd_ripple_addsub (
   full_adder ng1 (.a(sx[1]), .b(1'b0), .cin(n1),  .sum(mag[1]), .cout(n2));
   full_adder ng2 (.a(sx[2]), .b(1'b0), .cin(n2),  .sum(mag[2]), .cout(n3));
 
-  // The carry is the 4th result bit for addition only. Reset forces 0.
-  wire [3:0] digit = {cout & ~sub, mag} & {4{~reset}};
+  // 4-bit result; the board's reset (rst_n low) forces it to 0.
+  wire [3:0] digit = {sub ? n3 : cout, mag} & {4{rst_n}};
+  wire       minus = neg & rst_n;
 
+  // 7-segment display: 0 to F, decimal point = minus sign
   hex7seg display (.digit(digit), .seg(uo_out[6:0]));
-  assign uo_out[7] = neg & ~reset;  // decimal point = minus sign
+  assign uo_out[7] = minus;
 
-  assign uio_out = 8'b0;
-  assign uio_oe  = 8'b0;
+  // The same result in binary on the bidirectional pins, all driven as outputs
+  assign uio_out = {3'b000, minus, digit};
+  assign uio_oe  = 8'hFF;
 
   // List all unused inputs to prevent warnings
-  wire _unused = &{ena, clk, uio_in, n3, 1'b0};
+  wire _unused = &{ena, clk, uio_in, 1'b0};
 
 endmodule

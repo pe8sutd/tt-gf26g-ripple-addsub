@@ -2,7 +2,7 @@
 
 # 3-bit Ripple Carry Adder/Subtractor
 
-A Tiny Tapeout GF 26g project in Verilog. It adds or subtracts two 3-bit numbers and shows the result on the demo board's 7-segment display.
+A Tiny Tapeout GF 26g project in Verilog. It adds or subtracts two 3-bit numbers with a carry in, and shows the result (0 to F) on the demo board's 7-segment display and in binary on the `uio` pins.
 
 - [Project documentation](docs/info.md)
 - Design: [`src/project.v`](src/project.v), [`src/ripple_addsub.v`](src/ripple_addsub.v), [`src/hex7seg.v`](src/hex7seg.v)

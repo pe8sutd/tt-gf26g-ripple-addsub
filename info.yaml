@@ -3,7 +3,7 @@ project:
   title:        "3-bit Ripple Carry Adder/Subtractor"      # Project title
   author:       "pe8sutd"      # Your name
   discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
-  description:  "Adds or subtracts two 3-bit numbers with a ripple carry chain and shows the result on the 7-segment display"      # One line description of what your project does
+  description:  "Adds or subtracts two 3-bit numbers with carry in, and shows the result as a hex digit on the 7-segment display and in binary on the uio pins"      # One line description of what your project does
   language:     "Verilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
   clock_hz:     0       # Clock frequency in Hz (or 0 if not applicable)
 
@@ -31,7 +31,7 @@ pinout:
   ui[3]: "B0"
   ui[4]: "B1"
   ui[5]: "B2"
-  ui[6]: "RESET (1 = show 0)"
+  ui[6]: "CIN (carry in / borrow in)"
   ui[7]: "MODE (0 = add, 1 = subtract)"
 
   # Outputs
@@ -45,14 +45,14 @@ pinout:
   uo[7]: "DP (minus sign)"
 
   # Bidirectional pins
-  uio[0]: ""
-  uio[1]: ""
-  uio[2]: ""
-  uio[3]: ""
-  uio[4]: ""
-  uio[5]: ""
-  uio[6]: ""
-  uio[7]: ""
+  uio[0]: "RESULT0 (LSB)"
+  uio[1]: "RESULT1"
+  uio[2]: "RESULT2"
+  uio[3]: "RESULT3 (MSB)"
+  uio[4]: "MINUS (1 = negative)"
+  uio[5]: "Always 0"
+  uio[6]: "Always 0"
+  uio[7]: "Always 0"
 
 # Do not change!
 yaml_version: 6

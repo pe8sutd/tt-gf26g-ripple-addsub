@@ -11,13 +11,14 @@
 
 module tb_ripple_addsub ();
   reg  [7:0] ui_in;
+  reg        rst_n;
   wire [7:0] uo_out, uio_out, uio_oe;
-  integer i, value, errors;
-  reg [7:0] want;
+  integer i, a, b, cin, value, mag, errors;
+  reg [7:0] want_uo, want_uio;
 
   tt_um_pe8sutd_ripple_addsub dut (
       .ui_in(ui_in), .uo_out(uo_out), .uio_in(8'b0), .uio_out(uio_out),
-      .uio_oe(uio_oe), .ena(1'b1), .clk(1'b0), .rst_n(1'b1)
+      .uio_oe(uio_oe), .ena(1'b1), .clk(1'b0), .rst_n(rst_n)
   );
 
   function [6:0] glyph(input integer n);
@@ -29,25 +30,38 @@ module tb_ripple_addsub ();
       8:  glyph = 7'b1111111;   9:  glyph = 7'b1101111;
       10: glyph = 7'b1110111;   11: glyph = 7'b1111100;
       12: glyph = 7'b0111001;   13: glyph = 7'b1011110;
-      14: glyph = 7'b1111001;   default: glyph = 7'bxxxxxxx;
+      14: glyph = 7'b1111001;   15: glyph = 7'b1110001;
+      default: glyph = 7'bxxxxxxx;
     endcase
   endfunction
 
   initial begin
     errors = 0;
-    for (i = 0; i < 256; i = i + 1) begin
+    // Every switch setting, with reset active (i < 256) and then released
+    for (i = 0; i < 512; i = i + 1) begin
+      rst_n = i >= 256;
       ui_in = i[7:0];
+      a     = ui_in[2:0];
+      b     = ui_in[5:3];
+      cin   = ui_in[6];
       #10;
-      value = ui_in[6] ? 0 : ui_in[7] ? (i % 8) - ((i / 8) % 8) : (i % 8) + ((i / 8) % 8);
-      want  = {value < 0, glyph(value < 0 ? -value : value)};
-      if (uo_out !== want) begin
+      value    = !rst_n ? 0 : ui_in[7] ? a - b - cin : a + b + cin;
+      mag      = value < 0 ? -value : value;
+      want_uo  = {value < 0, glyph(mag)};
+      want_uio = {3'b000, value < 0, mag[3:0]};
+      if (uo_out !== want_uo || uio_out !== want_uio || uio_oe !== 8'hFF) begin
         errors = errors + 1;
-        $display("FAIL ui_in=%b value=%0d got=%b want=%b", ui_in, value, uo_out, want);
+        $display("FAIL rst_n=%b ui_in=%b value=%0d uo=%b want=%b uio=%b want=%b",
+                 rst_n, ui_in, value, uo_out, want_uo, uio_out, want_uio);
       end
     end
     ui_in = 8'b00_111_111;
-    #10 $display("A=7 B=7 add -> uo_out=%b (E)", uo_out);
-    if (errors == 0) $display("PASS: all 256 input combinations");
+    #10 $display("7 + 7     -> uo_out=%b uio_out=%b (E)", uo_out, uio_out);
+    ui_in = 8'b01_111_111;
+    #10 $display("7 + 7 + 1 -> uo_out=%b uio_out=%b (F)", uo_out, uio_out);
+    ui_in = 8'b11_111_000;
+    #10 $display("0 - 7 - 1 -> uo_out=%b uio_out=%b (-8)", uo_out, uio_out);
+    if (errors == 0) $display("PASS: all 256 switch settings, with and without reset");
     else $fatal(1, "%0d errors", errors);
     $finish;
   end
